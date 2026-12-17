@@ -4,7 +4,6 @@
  * 平台改版很频繁，所以这里全部是「候选数组」：从左到右试，第一个能取到内容的生效。
  * 注意：fields 下的选择器是「相对于评论容器」的，post 下的选择器是「相对于整个页面」的。
  *
- * 页面改版后采集数量掉到 0，直接在扩展弹窗里填一条新的「评论容器」选择器就能救回来，
  * 不需要改代码、不需要重新打包。
  */
 globalThis.LEADLENS_PLATFORMS = {
@@ -59,6 +58,11 @@ globalThis.LEADLENS_PLATFORMS = {
     },
   },
 
+  youtube: {
+    label: 'YouTube', hosts: ['youtube.com'],commentContainer:['ytd-comment-view-model','ytd-comment-renderer'],
+    fields:{author:{selectors:['#author-text']},text:{selectors:['#content-text']},likes:{selectors:['#vote-count-middle']},time:{selectors:['#published-time-text']},link:{selectors:['#author-text'],attr:'href'}},
+    post:{title:{selectors:['h1.ytd-watch-metadata','h1']}}
+  },
   bilibili: {
     label: 'B站',
     hosts: ['bilibili.com'],

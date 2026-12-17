@@ -1,10 +1,9 @@
-import { createHash } from 'node:crypto';
 
 /**
  * 意向词库。每个分组命中一次只计一次权重，避免同一句话堆词刷分。
  * 想调整判断标准，改这里即可，不用动其它代码。
  */
-export const INTENT_GROUPS = [
+const INTENT_GROUPS = [
   {
     tag: 'contact',
     weight: 40,
@@ -13,7 +12,7 @@ export const INTENT_GROUPS = [
   {
     tag: 'purchase',
     weight: 35,
-    words: ['怎么买', '哪里买', '求链接', '要链接', '下单', '购买', '拍下', '要一个', '来一个', '想买', '团购', '代理'],
+    words: ['怎么买', '哪里买', '求链接', '要链接', '下单', '购买', '拍下', '要一个', '来一个', '想买', '想约', '想修', '想做', '想订', '想装', '求推荐', '能上门', '团购', '代理'],
   },
   {
     tag: 'price',
@@ -23,7 +22,7 @@ export const INTENT_GROUPS = [
   {
     tag: 'question',
     weight: 15,
-    words: ['怎么用', '怎么弄', '有效果吗', '靠谱吗', '真的吗', '适用', '适合', '能行吗', '有用吗', '求教', '请教'],
+    words: ['怎么用', '怎么弄', '有效果吗', '靠谱吗', '真的吗', '适用', '适合', '能行吗', '有用吗', '求教', '能修吗', '能做吗', '怎么约', '有空吗', '能约吗', '哪家好', '在哪', '请教'],
   },
   {
     tag: 'region',
@@ -33,11 +32,11 @@ export const INTENT_GROUPS = [
 ];
 
 /** 命中即判定为噪音，直接扣分 */
-export const NOISE_GROUPS = [
+const NOISE_GROUPS = [
   {
     tag: 'noise',
     weight: -45,
-    words: ['互粉', '互赞', '互关', '刷单', '刷量', '广告位', '招主播', '诚招代理', '加群', '进群', '抽奖'],
+    words: ['互粉', '互赞', '互关', '刷单', '刷量', '广告位', '已解决', '不需要了', '已经修好', '招主播', '诚招代理', '加群', '进群', '抽奖'],
   },
 ];
 
@@ -45,7 +44,7 @@ const MAX_ACTIVITY_BONUS = 12;
 const MAX_KEYWORD_BONUS = 36;
 const KEYWORD_UNIT = 12;
 
-export function normalizeText(input) {
+function normalizeText(input) {
   return String(input ?? '')
     .replace(/[\u200b-\u200f\ufeff]/g, '')
     .replace(/\s+/g, ' ')
@@ -53,21 +52,12 @@ export function normalizeText(input) {
     .toLowerCase();
 }
 
-/**
- * 指纹用于跨次采集、跨设备去重。
- * 用「平台 + 类型 + 作者 + 正文」而不是平台内 id —— 各平台 DOM 里拿不到稳定 id，
- * 但同一作者发同样的话，基本可以认为是同一条。
- */
-export function fingerprint({ platform, kind, authorId, authorName, text }) {
-  const key = [platform, kind, authorId || authorName || '', normalizeText(text)].join('\u0001');
-  return createHash('sha1').update(key).digest('hex');
-}
 
 /**
  * 解析平台的相对时间文本，拿不到就返回 null。
  * 只支持公共可见的几种写法，不猜。
  */
-export function parseRelativeTime(raw, now = Date.now()) {
+function parseRelativeTime(raw, now = Date.now()) {
   if (!raw) return null;
   const text = String(raw).trim();
 
@@ -101,7 +91,7 @@ export function parseRelativeTime(raw, now = Date.now()) {
   return null;
 }
 
-export function parseCount(raw) {
+function parseCount(raw) {
   if (typeof raw === 'number' && Number.isFinite(raw)) return Math.max(0, Math.round(raw));
   const text = String(raw ?? '').trim();
   if (!text) return 0;
@@ -130,7 +120,7 @@ function matchedGroups(text, groups) {
  * 给一条采集内容打分。返回 0-100 的整数与命中标签。
  * 纯函数：同样的输入永远同样的输出（除了依赖 now 的新鲜度）。
  */
-export function scoreItem(item, options = {}) {
+function scoreItem(item, options = {}) {
   const { keywords = [], now = Date.now() } = options;
   const text = normalizeText(item.text);
 
@@ -160,4 +150,15 @@ export function scoreItem(item, options = {}) {
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const tags = [...new Set([...positive.hits, ...noise.hits])];
   return { score: clamped, tags };
+}
+
+function rank(x, keys, exclude){
+  const raw=normalizeText(x.text);
+  const blocked=exclude.some(w=>raw.includes(w))||/互粉|互赞|加群|已解决|已买到|已经修好|不需要了/.test(raw);
+  const hit=keys.filter(k=>raw.includes(k));
+  let result=scoreItem({...x,postedAt:parseRelativeTime(x.postedAtRaw,x.at)||null,postedAtRaw:''},{keywords:hit});
+  let signal=/求购|急需|找供应商|寻厂家|想了解|哪家靠谱|有推荐|怎么预约|可否报价|能不能上门|looking for|how much|need a quote|where can i buy/i.test(raw);
+  let score=blocked?0:Math.min(100,result.score+(signal?35:0));
+  const labels={contact:'联系',purchase:'购买',price:'问价',question:'咨询',region:'地区',noise:'噪音'};
+  return {score,why:blocked?'排除词':[...result.tags.map(k=>labels[k]),...hit,signal?'明确需求':''].filter(Boolean).join(' · ')||'待核实'};
 }

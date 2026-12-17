@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "问客 · 多平台商机工作台",
+  "description": "筛选已打开作品的公开评论，标记意向、回到原帖、记录跟进。默认暂停。",
+  "version": "0.2.0",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "storage"
+  ],
+  "optional_host_permissions": [
+    "https://api.deepseek.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "打开问客"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.douyin.com/*",
+        "https://www.xiaohongshu.com/*",
+        "https://www.kuaishou.com/*",
+        "https://www.bilibili.com/*",
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "platforms.js",
+        "core.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

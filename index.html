@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>问客 · 多平台商机工作台</title><link rel="stylesheet" href="style.css">
+<header><div><strong>问客</strong>　多平台商机工作台</div><a id="zip" href="https://github.com/lw22336599-rgb/comment-leads-kit/archive/refs/heads/main.zip">下载浏览器扩展 ↓</a></header>
+<main><small id="mode"></small><h1>找到正在咨询的客户</h1>
+<div id="hint"></div><div class="row"><button id="toggle" hidden>开启读取</button><button class="lite" id="example">体验 6 条模拟咨询</button><a href="https://github.com/lw22336599-rgb/comment-leads-kit#readme" target="_blank" rel="noopener">安装说明 ↗</a></div>
+<section><b>寻找需求</b><p>输入行业和地区，点平台打开搜索。进入相关作品，展开公开评论。登录、验证和浏览由本人操作。</p>
+<div class="row"><input id="query" placeholder="例如 杭州 汽车补漆 多少钱" maxlength="80"><select id="intent"><option value="">原词搜索</option><option>求推荐</option><option>多少钱</option><option>找供应商</option><option>求购</option><option>怎么预约</option></select></div><div class="row" id="sites"></div>
+<div class="row"><label>加分词 <input id="keys" placeholder="补漆,刮蹭,维修"></label><label>排除词 <input id="exclude" placeholder="招聘,招商"></label></div>
+<details><summary>其他渠道 · 批量粘贴</summary><p>仅导入有权处理的内容，一行一条。可以从表格复制三列，依次为昵称、咨询原话、来源网址。只填原话也可以。</p><input id="origin" maxlength="28" placeholder="来源，如展会、知乎、企业询盘"><textarea rows="4" id="paste" placeholder="附近哪里可以做车门补漆？"></textarea><button id="add">导入并评分</button></details>
+<details id="ai" hidden><summary>可选 · 用自己的 DeepSeek 密钥复核</summary><p>默认关闭。仅逐条确认后向 DeepSeek 发送选中的评论文本，可能计费。请先检查并去除个人信息。密钥只保留在当前页面，不写入文件。</p><input id="key" type="password" placeholder="API Key" autocomplete="off"><input id="model" value="deepseek-flash" aria-label="模型名称"></details></section>
+<div id="metrics"></div><div class="row"><h2>跟进清单</h2><select id="stage"></select><select id="cut"><option value="0">全部分数</option><option value="45">45 分以上</option><option value="70">70 分以上</option></select><input id="filter" placeholder="筛选平台、内容或备注"><button id="export" class="lite">导出筛选结果 CSV</button></div>
+<p id="notice" role="status"></p><div id="list"></div><div class="row"><button class="lite" id="more" hidden>显示更多</button><button class="lite" id="erase">清空本机工作台</button></div>
+<p>分数仅用于排查顺序，不能证明客户身份、购买意愿或已成交。回访日期供人工跟进，系统不代发消息。各浏览器独立保存，卸载前请导出。</p></main>
+<script src="score.js"></script><script src="app.js"></script></html>

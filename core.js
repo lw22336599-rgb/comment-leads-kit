@@ -15,7 +15,7 @@
 
   const state = {
     config: globalThis.LEADLENS_PLATFORMS[platform],
-    enabled: true,
+    enabled: false,
     seen: new Set(),
     pending: [],
     flushTimer: null,
@@ -49,10 +49,11 @@
   }
 
   function postContext() {
+    const vid = new URL(location.href).searchParams.get('v');
     return {
       title: pick(document, state.config.post?.title),
       author: pick(document, state.config.post?.author),
-      url: location.href,
+      url: platform==="youtube" && vid ? location.origin + "/watch?v=" + encodeURIComponent(vid) : location.origin + location.pathname + (location.hostname==='www.douyin.com' && /^\d+$/.test(new URL(location.href).searchParams.get('modal_id')) ? '?modal_id='+new URL(location.href).searchParams.get('modal_id') : ''),
     };
   }
 
@@ -72,12 +73,13 @@
   function collectFrom(containers, post) {
     const items = [];
     for (const node of containers) {
+      if (!node.getClientRects().length) continue;
       const text = pick(node, state.config.fields.text);
       if (!text || text.length < 2 || text.length > 2000) continue;
 
       const authorName = pick(node, state.config.fields.author);
       const authorId = userIdFrom(pick(node, state.config.fields.link));
-      const dedupeKey = `${authorId || authorName}\u0001${text}`;
+      const dedupeKey = `${post.url}\u0001${authorId || authorName}\u0001${text}`;
       if (state.seen.has(dedupeKey)) continue;
 
       state.seen.add(dedupeKey);
@@ -104,7 +106,7 @@
     if (state.pending.length === 0) return;
     const batch = state.pending.splice(0, state.pending.length);
     try {
-      chrome.runtime.sendMessage({ type: 'leadlens:ingest', items: batch }, () => {
+      chrome.runtime.sendMessage({ type: 'ingest', items: batch }, () => {
         void chrome.runtime.lastError;
       });
     } catch {
@@ -127,7 +129,12 @@
   }
 
   function scan() {
-    if (!state.alive || !state.enabled) return;
+    if (!state.alive || !state.enabled || document.hidden) return;
+    if (platform==='youtube' && location.pathname!=='/watch') return;
+    if (/\/(?:im|message|chat|inbox|notification|messages)(?:\/|$)/i.test(location.pathname)) return;
+    if (document.querySelector('iframe[src*="captcha"],[id*="captcha_container"],[class*="captcha-verify"]')) {
+      chrome.storage.local.set({enabled:false,warning:'页面出现验证，请人工检查'}); return;
+    }
     const containers = findContainers();
     state.lastMatchCount = containers.length;
     if (containers.length === 0) return;
@@ -158,7 +165,7 @@
   });
 
   chrome.storage.local.get(['enabled', 'overrides']).then((settings) => {
-    state.enabled = settings.enabled !== false;
+    state.enabled = settings.enabled === true;
     const override = settings.overrides?.[platform];
     if (override?.commentContainer) {
       state.config = {
@@ -172,7 +179,8 @@
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || !changes.enabled) return;
-    state.enabled = changes.enabled.newValue !== false;
+    state.enabled = changes.enabled.newValue === true;
+    if (!state.enabled) { state.pending = []; state.seen.clear(); }
     if (state.enabled) scan();
   });
 })();
